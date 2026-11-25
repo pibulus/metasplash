@@ -56,8 +56,7 @@ the About/Options modal suite, and the v1.1 reach above.
 
 ## Deploy
 
-Self-hosted on a Raspberry Pi (`pibulus-os` `deploy_app.sh` node-build pattern).
-Target domain: **metasplash.app** (port 3006 dev).
+Self-hosted on **CHONK** (`pibulus.local` via `deploy_app.sh` + Cloudflare Tunnel) at **https://metasplash.app** (port 3006 dev). Slated to merge into `metaflush` as the `Stamp / Sign` tab so one cartridge handles both stripping and signing metadata.
 
 ---
 
