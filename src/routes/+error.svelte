@@ -6,35 +6,35 @@
 </script>
 
 <svelte:head>
-  <title>metasplash — page not found</title>
+  <title>{$page.status === 404 ? "Nothing tagged here" : "Stamp slipped"} — metasplash</title>
   <meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
 <PageLayout appName="metasplash">
   <div class="flex w-full flex-col items-center gap-5 text-center">
-    <div class="mascot-slot h-40 w-40 sm:h-44 sm:w-44">
+    <div class="mascot-slot h-40 w-40 sm:h-44 sm:w-44" aria-hidden="true">
       <Mascot
         character="documentghost"
         eyes="steady"
         accessory="none"
         theme={$theme}
-        ariaLabel="metasplash — page not found"
+        ariaLabel="metasplash mascot"
       />
     </div>
 
-    <h1 class="text-2xl font-extrabold" style="color: var(--ds-ink, #2a2233);">
-      {$page.status === 404 ? "Nothing tagged here" : "Something slipped"}
+    <h1 class="text-2xl font-extrabold" style="color: var(--ds-ink, #1e1714);">
+      {$page.status === 404 ? "Nothing tagged here." : "Stamp slipped for a beat."}
     </h1>
-    <p class="max-w-xs text-sm" style="color: #8b8194;">
+    <p class="max-w-xs text-sm font-medium" style="color: #4f4540;">
       {$page.status === 404
-        ? "That page doesn't exist — the file you're after never made it in."
-        : ($page.error?.message ?? "metasplash hit a snag. Try again.")}
+        ? "That path never made it into the folio. The tagging desk is one tap back."
+        : ($page.error?.message ?? "metasplash hit a brief snag. Fresh stamp ready.")}
     </p>
 
     <a
       href="/"
-      class="mt-2 rounded-full px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:scale-105"
-      style="background: var(--ds-primary-color, #10b981);"
+      class="mt-2 inline-flex min-h-[46px] items-center justify-center rounded-full border-2 border-[#1e1714] px-6 py-2.5 text-sm font-bold text-[#fffef7] shadow-sm transition hover:scale-105"
+      style="background: #047857;"
     >
       Back to metasplash
     </a>

@@ -13,7 +13,7 @@
 
   /* footer chrome (neutral --footer-* namespace) — light theme, dark text */
   --footer-text-color: #4a4458;
-  --footer-heart-color: #ef4444;
+  --footer-heart-color: #b83b5e;
   --footer-border-color: rgba(16, 185, 129, 0.14);
   --footer-bg: rgba(255, 246, 230, 0.82);
   --footer-dot-color: #06b6d4;
@@ -32,7 +32,7 @@ html[data-theme="clean"] {
   --app-suffix-gradient: linear-gradient(to bottom right, #10b981, #06b6d4);
 
   --footer-text-color: #4a4458;
-  --footer-heart-color: #ef4444;
+  --footer-heart-color: #b83b5e;
   --footer-border-color: rgba(16, 185, 129, 0.14);
   --footer-bg: rgba(255, 246, 230, 0.82);
   --footer-dot-color: #06b6d4;
@@ -51,7 +51,7 @@ html[data-theme="porcelain"] {
   --app-suffix-gradient: linear-gradient(to bottom right, #0ea5e9, #3b82f6);
 
   --footer-text-color: #44485a;
-  --footer-heart-color: #ef4444;
+  --footer-heart-color: #b83b5e;
   --footer-border-color: rgba(14, 165, 233, 0.14);
   --footer-bg: rgba(255, 246, 230, 0.82);
   --footer-dot-color: #3b82f6;
@@ -70,7 +70,7 @@ html[data-theme="kraft"] {
   --app-suffix-gradient: linear-gradient(to bottom right, #854d0e, #166534);
 
   --footer-text-color: #4a4034;
-  --footer-heart-color: #ef4444;
+  --footer-heart-color: #b83b5e;
   --footer-border-color: rgba(133, 77, 14, 0.14);
   --footer-bg: rgba(255, 246, 230, 0.82);
   --footer-dot-color: #166534;
@@ -89,7 +89,7 @@ html[data-theme="lavender"] {
   --app-suffix-gradient: linear-gradient(to bottom right, #6366f1, #a855f7);
 
   --footer-text-color: #4a4458;
-  --footer-heart-color: #ef4444;
+  --footer-heart-color: #b83b5e;
   --footer-border-color: rgba(99, 102, 241, 0.14);
   --footer-bg: rgba(255, 246, 230, 0.82);
   --footer-dot-color: #a855f7;

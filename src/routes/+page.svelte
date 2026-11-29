@@ -463,7 +463,7 @@
   }
   .drop-sub {
     font-size: 0.82rem;
-    color: #8b8194;
+    color: #5c5266;
     text-align: center;
   }
 
@@ -512,7 +512,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.02em;
-    color: #8b8194;
+    color: #5c5266;
   }
   .field input {
     width: 100%;
@@ -555,7 +555,7 @@
     opacity: 0.6;
   }
   .ghost {
-    color: #8b8194;
+    color: #5c5266;
   }
 
   .done .card-head {
