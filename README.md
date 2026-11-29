@@ -1,5 +1,7 @@
 # metasplash 💦
 
+![metasplash client-side EXIF and ID3 artwork signing tool](screenshots/hero.png)
+
 **Tag ya art.** Drop a photo or track on the mascot and stamp your name, copyright,
 socials, and credits onto it — **losslessly** (no re-encode), 100% in your browser.
 Nothing is uploaded. The inverse of [metaflush](https://github.com/pibulus/metaflush):
