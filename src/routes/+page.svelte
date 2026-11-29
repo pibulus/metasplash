@@ -167,7 +167,38 @@
     if (f) handleFile(f);
     e.target.value = "";
   }
+
+  const jsonLdScript =
+    '<script type="application/ld+json">' +
+    JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      name: "metasplash",
+      url: "https://metasplash.app/",
+      description:
+        "Tag ya art. Stamp your name, copyright, socials, and credits onto your photos and audio before you share them — losslessly, 100% in your browser.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Any",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "USD",
+      },
+      creator: {
+        "@type": "Person",
+        name: "Pablo Alvarado",
+        url: "https://pibul.us",
+      },
+    }).replace(/</g, "\\u003c") +
+    "</scr" +
+    "ipt>";
 </script>
+
+<svelte:head>
+  <link rel="canonical" href="https://metasplash.app/" />
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+  {@html jsonLdScript}
+</svelte:head>
 
 <PageLayout appName="metasplash">
   <div class="flex w-full flex-col items-center gap-5">

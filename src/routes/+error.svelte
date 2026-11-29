@@ -5,6 +5,11 @@
   import { theme } from "$lib";
 </script>
 
+<svelte:head>
+  <title>metasplash — page not found</title>
+  <meta name="robots" content="noindex, nofollow" />
+</svelte:head>
+
 <PageLayout appName="metasplash">
   <div class="flex w-full flex-col items-center gap-5 text-center">
     <div class="mascot-slot h-40 w-40 sm:h-44 sm:w-44">
