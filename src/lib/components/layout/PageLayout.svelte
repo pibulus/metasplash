@@ -111,7 +111,7 @@
   }
 
   .footer-heart {
-    color: var(--footer-heart-color, #b83b5e);
+    color: var(--footer-heart-color, #e11d48);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -126,8 +126,11 @@
     top: 0;
     z-index: 50;
     padding: 0.5rem 1rem;
-    background: #fff;
-    border-radius: 0 0 0.5rem 0;
+    background: var(--ms-paper, #fffef7);
+    color: var(--ms-ink, #1e1714);
+    border: 2px solid var(--ms-border, #1e1714);
+    border-radius: 0 0 0.75rem 0;
+    font-weight: 800;
   }
   .skip-link:focus {
     left: 0;

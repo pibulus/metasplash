@@ -2,29 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Theme vars (--ds-*) live in lib/styles/theme-variables.css */
+/* Theme vars (--ds-*, --ms-*) live in lib/styles/theme-variables.css */
 
 html,
 body {
   height: 100%;
 }
 
+html,
+:root:has(body.modal-open) {
+  background: var(--ds-bg, #f0fdf4);
+  scrollbar-gutter: auto !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(30, 23, 20, 0.34) var(--ms-cream, #fbf1e4);
+}
+
 body {
   margin: 0;
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
-  color: var(--ds-ink, #2a2233);
-  background: var(--ds-bg, #f3e8ff);
+  color: var(--ds-ink, #1e1714);
+  background: var(--ds-bg, #f0fdf4);
   transition: background 0.3s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Reserve scrollbar space when modal opens */
+/* Custom Soft Neo Toybrut house scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(30, 23, 20, 0.32) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--ms-cream, #fbf1e4);
+  border-left: 1px solid rgba(30, 23, 20, 0.1);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(30, 23, 20, 0.28);
+  border-radius: 999px;
+  border: 2.5px solid var(--ms-cream, #fbf1e4);
+  transition: background 0.15s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ds-primary-color, #10b981);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--ms-cream, #fbf1e4);
+}
+
+/* Lock scroll when any modal is open */
 html:has(dialog[open]),
+html:has(body.modal-open),
 body.modal-open {
   overflow: hidden;
 }
-
-/* Modal styling */
-/* (Dead dialog-modal skeleton CSS removed 2026-07-18 — this app's modals
-   are self-contained overlay components; nothing referenced .modal/.modal-box.) */

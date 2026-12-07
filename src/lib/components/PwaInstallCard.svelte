@@ -195,9 +195,13 @@
 
     {#if isIOS}
       <ol class="pwa-steps">
-        <li><span class="pwa-step-n">1</span> Tap the Share button</li>
         <li>
-          <span class="pwa-step-n">2</span> Choose <b>Add to Home Screen</b>
+          <span class="pwa-step-n">1</span><span>Tap the Share button</span>
+        </li>
+        <li>
+          <span class="pwa-step-n">2</span><span
+            >Choose <b>Add to Home Screen</b></span
+          >
         </li>
       </ol>
       <button type="button" class="pwa-cta ghost" on:click={dismiss}>
@@ -329,26 +333,23 @@
     justify-content: center;
     flex-shrink: 0;
     border-radius: 999px;
-    background: var(--ds-bg, #fff);
+    background: var(--ds-bg, #fffef7);
     font-size: 0.7rem;
     font-weight: 800;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 3px rgba(30, 23, 20, 0.12);
   }
 
   .pwa-cta {
     width: 100%;
     min-height: 42px;
     padding: 0.55rem 0.9rem;
+    border: 2px solid var(--ms-border, #1e1714);
     border-radius: 12px;
     font-size: 0.85rem;
     font-weight: 800;
-    color: #fff;
-    background: linear-gradient(
-      to right,
-      var(--ds-primary-color, #ec4899),
-      var(--ds-accent-color, #f59e0b)
-    );
-    box-shadow: 0 3px 10px rgba(var(--ds-primary-color-rgb, 236, 72, 153), 0.3);
+    color: var(--ms-ink, #1e1714);
+    background: var(--ms-cta-bg, #6ee7b7);
+    box-shadow: 2px 2px 0 0 var(--ms-border, #1e1714);
     cursor: pointer;
     transition:
       transform 0.15s ease,

@@ -17,6 +17,7 @@
     formatBytes,
     downloadBlob,
   } from "$lib/services/metasplashService.js";
+  import { presets } from "$lib/services/presetsService.js";
   import { theme, applyTheme } from "$lib";
   import { THEME_LIST } from "$lib/constants.js";
 
@@ -28,11 +29,18 @@
   let showAbout = false;
   let showIntro = false;
 
+  // Optional preset armed from Options while idle — auto-fills blank fields on next file
+  /** @type {{name: string, fields: Record<string, string>}|null} */
+  let armedPreset = null;
+
   // Body scroll-lock while any modal is open — one owner (the page holds the
   // flags), so per-modal instances can't fight over the class. CSS rule:
   // body.modal-open { overflow: hidden; } in app.css.
   $: if (typeof document !== "undefined") {
-    document.body.classList.toggle("modal-open", showOptions || showAbout || showIntro);
+    document.body.classList.toggle(
+      "modal-open",
+      showOptions || showAbout || showIntro,
+    );
   }
 
   const INTRO_SEEN_KEY = "metasplash:seen_intro";
@@ -112,7 +120,14 @@
 
     busy = true;
     mascot?.startThinking();
-    fields = await readExistingTags(f); // prefill from any existing tags
+    const existing = await readExistingTags(f);
+    // Merge armed preset under any non-empty tags already present on the file
+    const nonEmptyExisting = Object.fromEntries(
+      Object.entries(existing || {}).filter(([, v]) => v && String(v).trim()),
+    );
+    fields = armedPreset
+      ? { ...armedPreset.fields, ...nonEmptyExisting }
+      : existing;
     busy = false;
     mascot?.stopThinking();
     phase = "form";
@@ -226,7 +241,9 @@
 
     {#if phase === "idle"}
       <!-- Drop zone -->
-      <div class="cta-section w-full max-w-xl pb-4 pt-2 md:max-w-2xl lg:max-w-3xl">
+      <div
+        class="cta-section w-full max-w-xl pb-2 pt-2 md:max-w-2xl lg:max-w-3xl"
+      >
         <label
           for="file-input"
           class="drop"
@@ -253,6 +270,22 @@
             >
           {/if}
         </label>
+
+        {#if armedPreset}
+          <div class="armed-bar">
+            <span class="armed-copy">
+              Preset armed: <strong>{armedPreset.name}</strong>
+            </span>
+            <button
+              type="button"
+              class="armed-clear"
+              aria-label="Clear armed preset"
+              on:click={() => (armedPreset = null)}
+            >
+              ✕
+            </button>
+          </div>
+        {/if}
       </div>
     {/if}
 
@@ -269,6 +302,22 @@
             >{kind === "audio-id3" ? "audio · ID3" : "photo · EXIF"}</span
           >
         </p>
+
+        {#if $presets.length}
+          <div class="preset-strip" aria-label="Apply a saved preset">
+            <span class="preset-strip-label">Stamp preset:</span>
+            {#each $presets as p (p.name)}
+              <button
+                type="button"
+                class="preset-chip"
+                on:click={() => applyPreset(p.fields)}
+              >
+                {p.name}
+              </button>
+            {/each}
+          </div>
+        {/if}
+
         <div class="fields">
           {#each fieldDefs as f}
             <label class="field">
@@ -284,17 +333,31 @@
           {/each}
         </div>
         <div class="actions">
-          <button class="ghost" on:click={reset}>cancel</button>
-          <button class="primary" on:click={applyTags} disabled={busy}>
-            {busy ? "Stamping…" : "Tag it 🔖"}
+          <button
+            type="button"
+            class="ghost save-preset-link"
+            on:click={() => (showOptions = true)}
+          >
+            Save as preset
           </button>
+          <div class="actions-right">
+            <button type="button" class="ghost" on:click={reset}>Cancel</button>
+            <button
+              type="button"
+              class="primary"
+              on:click={applyTags}
+              disabled={busy}
+            >
+              {busy ? "Stamping…" : "Tag it"}
+            </button>
+          </div>
         </div>
       </div>
     {/if}
 
     {#if phase === "done" && tagged}
       <div class="card done" bind:this={doneCardEl}>
-        <p class="card-head">Tagged! ✨</p>
+        <p class="card-head">Tagged and ready</p>
         <p class="done-meta">
           {tagged.name}
           <span class="muted"
@@ -303,9 +366,12 @@
             )} · {tagged.note}</span
           >
         </p>
-        <div class="actions">
-          <button class="ghost" on:click={reset}>tag another</button>
+        <div class="actions actions-end">
+          <button type="button" class="ghost" on:click={reset}
+            >Tag another</button
+          >
           <button
+            type="button"
             class="primary"
             on:click={() => downloadBlob(tagged.blob, tagged.name)}
           >
@@ -325,7 +391,9 @@
               <span class="h-name" title={h.name}>{h.name}</span>
               <span class="h-size">{formatBytes(h.outputSize)}</span>
               <button
+                type="button"
                 class="h-dl"
+                aria-label={`Download ${h.name}`}
                 on:click={() => downloadBlob(h.blob, h.name)}
               >
                 ↓
@@ -334,7 +402,7 @@
           {/each}
         </ul>
         <p class="history-note">
-          stays here until you reload — files live in memory, never uploaded
+          stays here until reload — files live in memory, never uploaded
         </p>
       </details>
     {/if}
@@ -343,6 +411,7 @@
     <div class="themes" role="group" aria-label="Theme">
       {#each THEME_LIST as t}
         <button
+          type="button"
           class="theme-dot theme-{t.id}"
           class:on={$theme === t.id}
           title={t.label}
@@ -352,6 +421,17 @@
         ></button>
       {/each}
     </div>
+
+    <!-- Twin app cross-link -->
+    <a
+      class="twin-pill"
+      href="https://metaflush.app"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <span>Want to strip metadata instead?</span>
+      <strong>MetaFlush →</strong>
+    </a>
   </div>
 
   <svelte:fragment slot="footer-buttons">
@@ -368,38 +448,41 @@
 <OptionsModal
   open={showOptions}
   currentFields={fields}
+  hasFile={phase === "form"}
+  armedPresetName={armedPreset?.name || ""}
   on:applyPreset={(e) => applyPreset(e.detail)}
+  on:armPreset={(e) => (armedPreset = e.detail)}
   on:close={() => (showOptions = false)}
 />
 
 <style>
-
-	/* HERO-SPEC.md ink-parity: engine art runs ~86% full-bleed vs the ghost's
-	   ~68%; ~12%-of-slot padding inside the fixed family slot makes ink read
-	   ghost-sized (~168px @lg vs ghost 174, measured live 2026-07-21). Fixed px
-	   because %-padding resolves against the PARENT column width, not the slot. */
-	.mascot-slot {
-		padding: 21px;
-		box-sizing: border-box;
-	}
-	@media (min-width: 640px) {
-		.mascot-slot { padding: 23px; }
-	}
-	@media (min-width: 768px) {
-		.mascot-slot { padding: 27px; }
-	}
-	@media (min-width: 1024px) {
-		.mascot-slot { padding: 31px; }
-	}
+  /* HERO-SPEC.md ink-parity: engine art runs ~86% full-bleed vs the ghost's
+     ~68%; ~12%-of-slot padding inside the fixed family slot makes ink read
+     ghost-sized (~168px @lg vs ghost 174, measured live 2026-07-21). Fixed px
+     because %-padding resolves against the PARENT column width, not the slot. */
+  .mascot-slot {
+    padding: 21px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  @media (min-width: 640px) {
+    .mascot-slot {
+      padding: 23px;
+    }
+  }
+  @media (min-width: 768px) {
+    .mascot-slot {
+      padding: 27px;
+    }
+  }
+  @media (min-width: 1024px) {
+    .mascot-slot {
+      padding: 31px;
+    }
+  }
   .card.done {
     /* scrollIntoView respects this (unlike margin) — clears the fixed footer */
     scroll-margin-bottom: 7rem;
-  }
-
-  .mascot-slot {
-    /* size governed by responsive Tailwind ramp on the element:
-       h-44 w-44 → lg:h-64 w-64 (176px base → 256px lg, the family mascot slot), square + centered */
-    flex-shrink: 0;
   }
 
   /* Short desktop viewports: compress the hero ramp further. */
@@ -435,22 +518,23 @@
     gap: 0.35rem;
     cursor: pointer;
     border-radius: 24px;
-    border: 4px dashed rgba(var(--ds-primary-color-rgb, 245, 158, 66), 0.4);
-    background: rgba(255, 255, 255, 0.5);
+    border: 3.5px dashed rgba(var(--ds-primary-color-rgb, 16, 185, 129), 0.55);
+    background: rgba(255, 254, 247, 0.72);
     transition:
       border-color 0.2s ease,
       background 0.2s ease,
       transform 0.15s ease;
   }
   .drop:hover {
-    border-color: rgba(var(--ds-primary-color-rgb, 245, 158, 66), 0.7);
+    border-color: var(--ms-border, #1e1714);
+    background: rgba(255, 254, 247, 0.92);
   }
   .drop:active {
     transform: scale(0.985);
   }
   .drop-over {
-    border-color: var(--ds-primary-color, #f59e42);
-    background: rgba(var(--ds-primary-color-rgb, 245, 158, 66), 0.1);
+    border-color: var(--ms-border, #1e1714);
+    background: var(--ms-pill-tint, #dcfce7);
     transform: scale(1.01);
   }
   .drop-busy {
@@ -458,45 +542,123 @@
   }
   .drop-text {
     font-size: 1.2rem;
-    font-weight: 800;
-    color: var(--ds-ink, #2a2233);
+    font-weight: 900;
+    color: var(--ms-ink, #1e1714);
   }
   .drop-sub {
     font-size: 0.82rem;
-    color: #5c5266;
+    font-weight: 600;
+    color: var(--ms-ink-soft, #4e443d);
     text-align: center;
   }
 
+  .armed-bar {
+    margin: 0.65rem auto 0;
+    width: fit-content;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.45rem 0.3rem 0.75rem;
+    border-radius: 999px;
+    border: 2px solid var(--ms-border, #1e1714);
+    background: var(--ms-pill-tint, #dcfce7);
+    box-shadow: 2px 2px 0 0 var(--ms-border, #1e1714);
+    font-size: 0.78rem;
+    color: var(--ms-ink, #1e1714);
+  }
+  .armed-clear {
+    width: 22px;
+    height: 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1.5px solid var(--ms-border, #1e1714);
+    background: var(--ms-paper, #fffef7);
+    font-size: 0.7rem;
+    font-weight: 900;
+    color: var(--ms-ink, #1e1714);
+    cursor: pointer;
+  }
+  .armed-clear:hover {
+    background: var(--ms-coral, #ff8e85);
+  }
+
   .error {
-    border-radius: 0.75rem;
-    border: 2px solid #fcd9a8;
-    background: #fef6ea;
-    padding: 0.5rem 1rem;
+    border-radius: 14px;
+    border: 2px solid var(--ms-rose-border, #e57373);
+    background: var(--ms-rose-soft, #fff1ef);
+    box-shadow: 2px 2px 0 0 var(--ms-border, #1e1714);
+    padding: 0.55rem 1rem;
     font-size: 0.85rem;
-    font-weight: 600;
-    color: #b45309;
+    font-weight: 700;
+    color: var(--ms-ink, #1e1714);
     text-align: center;
   }
 
   .card {
     width: 100%;
-    border-radius: 20px;
-    border: 2px solid rgba(0, 0, 0, 0.1);
-    background: #fff;
-    padding: 1.1rem 1.15rem;
+    border-radius: 22px;
+    border: 3px solid var(--ms-border, #1e1714);
+    background: var(--ms-paper, #fffef7);
+    box-shadow: 5px 5px 0 0 var(--ms-border, #1e1714);
+    padding: 1.2rem 1.25rem;
   }
   .card-head {
-    font-weight: 800;
-    color: var(--ds-ink, #2a2233);
+    font-weight: 900;
+    color: var(--ms-ink, #1e1714);
     margin-bottom: 0.85rem;
   }
   .card-head .kind {
     display: inline-block;
     margin-left: 0.5rem;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #9b9199;
+    padding: 0.1rem 0.48rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--ms-border, #1e1714);
+    background: var(--ms-cream, #fbf1e4);
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: var(--ms-ink-soft, #4e443d);
   }
+
+  .preset-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.9rem;
+    padding: 0.55rem 0.65rem;
+    border-radius: 14px;
+    border: 2px solid var(--ms-border, #1e1714);
+    background: var(--ms-cream, #fbf1e4);
+  }
+  .preset-strip-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--ms-ink-soft, #4e443d);
+    margin-right: 0.15rem;
+  }
+  .preset-chip {
+    border: 2px solid var(--ms-border, #1e1714);
+    border-radius: 999px;
+    background: var(--ms-paper, #fffef7);
+    box-shadow: 1.5px 1.5px 0 0 var(--ms-border, #1e1714);
+    padding: 0.2rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--ms-ink, #1e1714);
+    cursor: pointer;
+    transition:
+      background 0.12s ease,
+      transform 0.12s ease;
+  }
+  .preset-chip:hover {
+    background: var(--ms-cta-bg, #6ee7b7);
+    transform: translate(-1px, -1px);
+  }
+
   .fields {
     display: flex;
     flex-direction: column;
@@ -509,66 +671,101 @@
   }
   .field-label {
     font-size: 0.72rem;
-    font-weight: 700;
+    font-weight: 800;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
-    color: #5c5266;
+    letter-spacing: 0.03em;
+    color: var(--ms-ink-soft, #4e443d);
   }
   .field input {
     width: 100%;
     border-radius: 12px;
-    border: 2px solid rgba(0, 0, 0, 0.12);
-    padding: 0.55rem 0.7rem;
-    font-size: 0.95rem;
-    color: var(--ds-ink, #2a2233);
-    background: #fff;
+    border: 2px solid rgba(30, 23, 20, 0.28);
+    padding: 0.55rem 0.72rem;
+    font-size: 0.94rem;
+    color: var(--ms-ink, #1e1714);
+    background: var(--ms-cream, #fbf1e4);
+    transition:
+      border-color 0.14s ease,
+      background 0.14s ease;
   }
   .field input:focus {
     outline: none;
-    border-color: var(--ds-primary-color, #f59e42);
+    border-color: var(--ms-border, #1e1714);
+    background: var(--ms-paper, #fffef7);
   }
 
   .actions {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0.6rem;
-    margin-top: 1rem;
+    margin-top: 1.05rem;
+  }
+  .actions-end {
+    justify-content: flex-end;
+  }
+  .actions-right {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
   }
   .primary,
   .ghost {
-    border-radius: 999px;
-    padding: 0.5rem 1.1rem;
-    font-size: 0.9rem;
-    font-weight: 800;
+    border-radius: 12px;
+    padding: 0.52rem 1.05rem;
+    font-size: 0.88rem;
+    font-weight: 900;
+    cursor: pointer;
     transition:
-      background 0.15s ease,
-      transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+      background 0.14s ease,
+      transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.12s ease;
   }
   .primary {
-    background: var(--ds-primary-color, #f59e42);
-    color: #fff;
+    border: 2.5px solid var(--ms-border, #1e1714);
+    background: var(--ms-cta-bg, #6ee7b7);
+    color: var(--ms-ink, #1e1714);
+    box-shadow: 3px 3px 0 0 var(--ms-border, #1e1714);
   }
-  .primary:active {
-    transform: scale(0.94);
+  .primary:hover:not(:disabled) {
+    background: var(--ms-cta-hover, #34d399);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 0 var(--ms-border, #1e1714);
+  }
+  .primary:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 0 var(--ms-border, #1e1714);
   }
   .primary:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
+    cursor: not-allowed;
   }
   .ghost {
-    color: #5c5266;
+    border: 2px solid rgba(30, 23, 20, 0.24);
+    background: var(--ms-cream, #fbf1e4);
+    color: var(--ms-ink-soft, #4e443d);
+  }
+  .ghost:hover {
+    border-color: var(--ms-border, #1e1714);
+    color: var(--ms-ink, #1e1714);
+  }
+  .save-preset-link {
+    font-size: 0.78rem;
+    padding: 0.42rem 0.75rem;
   }
 
   .done .card-head {
-    color: var(--ds-accent-color, #ea7a2c);
+    color: var(--ms-ink, #1e1714);
   }
   .done-meta {
     font-size: 0.85rem;
     font-weight: 700;
-    color: var(--ds-ink, #2a2233);
+    color: var(--ms-ink, #1e1714);
   }
   .done-meta .muted {
-    font-weight: 500;
-    color: #9b9199;
+    font-weight: 600;
+    color: var(--ms-ink-muted, #70645c);
   }
 
   /* Session history — re-download list */
@@ -578,15 +775,15 @@
   }
   .history summary {
     cursor: pointer;
-    font-weight: 700;
-    color: #4a7c63;
+    font-weight: 800;
+    color: var(--ms-ink, #1e1714);
     padding: 0.3rem 0.25rem;
     user-select: none;
   }
   .history ul {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.4rem;
     padding: 0.4rem 0 0.2rem;
   }
   .history li {
@@ -594,9 +791,10 @@
     align-items: center;
     gap: 0.6rem;
     border-radius: 12px;
-    border: 2px solid rgba(0, 0, 0, 0.06);
-    background: rgba(255, 255, 255, 0.6);
-    padding: 0.4rem 0.6rem;
+    border: 2px solid var(--ms-border, #1e1714);
+    background: var(--ms-paper, #fffef7);
+    box-shadow: 2px 2px 0 0 var(--ms-border, #1e1714);
+    padding: 0.45rem 0.65rem;
   }
   .h-name {
     flex: 1;
@@ -604,22 +802,25 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: 700;
-    color: var(--ds-ink, #16352a);
+    font-weight: 800;
+    color: var(--ms-ink, #1e1714);
   }
   .h-size {
     flex-shrink: 0;
     font-size: 0.75rem;
-    color: #9b9199;
+    font-weight: 600;
+    color: var(--ms-ink-muted, #70645c);
   }
   .h-dl {
     flex-shrink: 0;
-    width: 1.9rem;
-    height: 1.9rem;
+    width: 2rem;
+    height: 2rem;
     border-radius: 999px;
-    background: var(--ds-primary-color, #5fc99a);
-    color: #16352a;
+    border: 2px solid var(--ms-border, #1e1714);
+    background: var(--ms-cta-bg, #6ee7b7);
+    color: var(--ms-ink, #1e1714);
     font-weight: 900;
+    cursor: pointer;
     transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .h-dl:active {
@@ -628,43 +829,83 @@
   .history-note {
     margin-top: 0.4rem;
     font-size: 0.72rem;
-    color: #9bb0a6;
+    font-weight: 600;
+    color: var(--ms-ink-muted, #70645c);
     text-align: center;
   }
 
   .themes {
     display: flex;
     gap: 0.6rem;
-    margin-top: 0.5rem;
+    margin-top: 0.35rem;
   }
   .theme-dot {
-    width: 24px;
-    height: 24px;
+    width: 26px;
+    height: 26px;
     border-radius: 999px;
-    border: 3px solid rgba(0, 0, 0, 0.12);
+    border: 2.5px solid rgba(30, 23, 20, 0.35);
     cursor: pointer;
     transition:
       transform 0.12s ease,
-      border-color 0.12s ease;
+      border-color 0.12s ease,
+      box-shadow 0.12s ease;
   }
   .theme-dot:hover {
     transform: scale(1.12);
+    border-color: var(--ms-border, #1e1714);
   }
   .theme-dot.on {
-    border-color: rgba(0, 0, 0, 0.55);
+    border-color: var(--ms-border, #1e1714);
+    box-shadow: 2px 2px 0 0 var(--ms-border, #1e1714);
     transform: scale(1.12);
   }
   .theme-clean {
-    background: linear-gradient(135deg, #f59e42, #fbbf24);
+    background: linear-gradient(135deg, #5fc99a, #06b6d4);
   }
   .theme-porcelain {
-    background: linear-gradient(135deg, #38bdf8, #22d3ee);
+    background: linear-gradient(135deg, #38bdf8, #3b82f6);
   }
   .theme-kraft {
-    background: linear-gradient(135deg, #a8a29e, #d6c7a1);
+    background: linear-gradient(135deg, #bef264, #22c55e);
   }
   .theme-lavender {
-    background: linear-gradient(135deg, #c084fc, #e879f9);
+    background: linear-gradient(135deg, #c084fc, #f472b6);
+  }
+
+  .twin-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    border: 2px solid var(--ms-border, #1e1714);
+    background: var(--ms-paper, #fffef7);
+    box-shadow: 2.5px 2.5px 0 0 var(--ms-border, #1e1714);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--ms-ink-soft, #4e443d);
+    text-decoration: none;
+    transition:
+      transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 0.14s ease,
+      box-shadow 0.14s ease;
+  }
+  .twin-pill strong {
+    font-weight: 900;
+    color: var(--ms-ink, #1e1714);
+  }
+  .twin-pill:hover {
+    background: var(--ms-pill-tint, #dcfce7);
+    transform: translate(-1px, -1px);
+    box-shadow: 3.5px 3.5px 0 0 var(--ms-border, #1e1714);
+  }
+  .twin-pill:active {
+    transform: translate(1px, 1px);
+    box-shadow: 0 0 0 0 var(--ms-border, #1e1714);
+  }
+  .twin-pill:focus-visible {
+    outline: 2.5px solid var(--ds-primary-color, #10b981);
+    outline-offset: 2px;
   }
 
   .sr-only {
@@ -683,11 +924,13 @@
     .drop,
     .drop:active,
     .drop-over,
-    .primary:active,
+    .primary,
     .theme-dot,
-    .theme-dot:hover {
-      transition: none;
-      transform: none;
+    .theme-dot:hover,
+    .twin-pill,
+    .preset-chip {
+      transition: none !important;
+      transform: none !important;
     }
   }
 </style>

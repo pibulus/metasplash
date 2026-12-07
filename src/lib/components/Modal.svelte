@@ -1,63 +1,96 @@
 <script>
-  // Shared modal shell — Esc + backdrop + × close, soft mint surface, spring-in.
-  import { createEventDispatcher } from "svelte";
+  // Shared Soft Neo Toybrut modal shell (twin-aligned with metaflush):
+  // warm paper surface, chunky #1e1714 border + hard offset shadow,
+  // squishy tucked ✕ button, Esc + backdrop close, spring-in / fade-out.
+  import { createEventDispatcher, onDestroy } from "svelte";
 
   export let open = false;
   export let title = "";
-  export let icon = "";
+  export let ariaLabel = "";
+  export let ariaLabelledby = "";
+  export let closeLabel = "Close";
+  export let maxWidth = "420px";
+  export let centered = false;
 
   const dispatch = createEventDispatcher();
 
   let closing = false;
+  let closeTimer = null;
+
+  $: if (!open && !closing) {
+    clearTimeout(closeTimer);
+    closeTimer = null;
+  }
+
+  onDestroy(() => {
+    clearTimeout(closeTimer);
+  });
 
   const prefersReducedMotion = () =>
     typeof window !== "undefined" &&
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Close-out animation: hold a closing flag, then dispatch after the exit
-  // anim finishes (instant when reduced-motion is requested). Matches the
-  // family pattern in corruptor/cryptkeep/dr_shrink.
-  function close() {
-    if (closing) return;
+  export function requestClose() {
+    if (closing || !open) return;
     if (prefersReducedMotion()) {
       dispatch("close");
       return;
     }
     closing = true;
     // Matches the 180ms close animation in this file's style block.
-    setTimeout(() => {
+    closeTimer = setTimeout(() => {
+      closeTimer = null;
       closing = false;
       dispatch("close");
     }, 180);
   }
 
   function onKeydown(e) {
-    if (e.key === "Escape") close();
+    if (e.key === "Escape") {
+      e.preventDefault();
+      requestClose();
+    }
   }
 </script>
 
 <svelte:window on:keydown={open ? onKeydown : undefined} />
 
 {#if open}
-  <div class="overlay" class:closing role="presentation" on:click={close}>
+  <div
+    class="overlay"
+    class:closing
+    role="presentation"
+    on:click={requestClose}
+  >
     <div
       class="box"
       class:closing
+      class:centered
+      style={`--modal-max-w: ${maxWidth};`}
       role="dialog"
       aria-modal="true"
-      aria-label={title}
+      aria-label={ariaLabelledby ? undefined : ariaLabel || title || "Dialog"}
+      aria-labelledby={ariaLabelledby || undefined}
       tabindex="-1"
       on:click|stopPropagation
       on:keydown|stopPropagation
     >
-      <button class="x" on:click={close} aria-label="Close">×</button>
+      <button
+        type="button"
+        class="x"
+        on:click={requestClose}
+        aria-label={closeLabel}
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
+
       {#if title}
         <header class="head">
-          {#if icon}<span class="ico" aria-hidden="true">{icon}</span>{/if}
           <h2>{title}</h2>
         </header>
       {/if}
+
       <div class="body"><slot /></div>
     </div>
   </div>
@@ -67,69 +100,109 @@
   .overlay {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: 60;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1rem;
-    background: rgba(16, 32, 26, 0.4);
+    padding: clamp(0.75rem, 2.5vw, 1.5rem);
+    background: rgba(30, 23, 20, 0.46);
     backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
     animation: fade 0.18s ease-out;
   }
   .overlay.closing {
+    pointer-events: none;
     animation: fadeOut 0.18s ease-out forwards;
   }
+
   .box {
     position: relative;
-    width: 100%;
-    max-width: 400px;
-    max-height: 86vh;
+    width: min(92vw, var(--modal-max-w, 420px));
+    max-height: 86dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border-radius: 24px;
-    border: 1px solid rgba(0, 0, 0, 0.06);
-    background: linear-gradient(135deg, #f3fdf7, var(--ds-bg, #e7faf0));
-    box-shadow: 0 24px 64px rgba(16, 60, 40, 0.22);
-    padding: 1.6rem 1.5rem 1.35rem;
+    border: 3.5px solid var(--ms-border, #1e1714);
+    background: var(--ms-paper, #fffef7);
+    box-shadow: 6px 6px 0 0 var(--ms-border, #1e1714);
+    padding: 1.55rem 1.45rem 1.4rem;
+    color: var(--ms-ink, #1e1714);
     /* Rise with one small overshoot (the 1.06 ease) — family reference motion. */
     animation: pop 0.28s cubic-bezier(0.16, 0.84, 0.24, 1.06);
+  }
+  .box.centered {
+    text-align: center;
   }
   .box.closing {
     animation: popOut 0.18s cubic-bezier(0.4, 0, 0.24, 1) forwards;
   }
+
+  /* Squishy tucked ✕ close button */
   .x {
     position: absolute;
-    top: 0.7rem;
-    right: 1rem;
-    font-size: 1.5rem;
+    top: 0.85rem;
+    right: 0.85rem;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 2.5px solid var(--ms-border, #1e1714);
+    background: var(--ms-coral, #ff8e85);
+    color: var(--ms-ink, #1e1714);
+    font-size: 1.05rem;
+    font-weight: 900;
     line-height: 1;
-    color: #9fb3a8;
-    transition: color 0.15s ease;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 0 var(--ms-border, #1e1714);
+    transition:
+      background 0.15s ease,
+      transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.15s ease;
   }
   .x:hover {
-    color: var(--ds-ink, #16352a);
+    background: var(--ms-coral-hover, #ff7166);
+    transform: translate(-1px, -1px) scale(1.06);
+    box-shadow: 3px 3px 0 0 var(--ms-border, #1e1714);
   }
+  .x:active {
+    transform: translate(1px, 1px) scale(0.92);
+    box-shadow: 0 0 0 0 var(--ms-border, #1e1714);
+  }
+  .x:focus-visible {
+    outline: 2.5px solid var(--ds-primary-color, #10b981);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    .x {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
   .head {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.55rem;
     margin-bottom: 1rem;
-    /* keep the title clear of the absolute close X */
-    padding-right: 2.5rem;
-  }
-  .ico {
-    font-size: 1.5rem;
+    padding-right: 3rem;
   }
   .head h2 {
-    font-size: 1.3rem;
+    margin: 0;
+    font-size: 1.4rem;
     font-weight: 900;
-    letter-spacing: -0.01em;
-    color: var(--ds-ink, #16352a);
+    letter-spacing: -0.02em;
+    color: var(--ms-ink, #1e1714);
   }
   .body {
-    color: #3c5249;
-    font-size: 0.95rem;
-    line-height: 1.55;
+    color: var(--ms-ink-soft, #4e443d);
+    font-size: 0.92rem;
+    line-height: 1.5;
   }
+
   @keyframes fade {
     from {
       opacity: 0;
@@ -166,12 +239,15 @@
       transform: translateY(8px) scale(0.97);
     }
   }
+
   @media (prefers-reduced-motion: reduce) {
     .overlay,
     .overlay.closing,
     .box,
-    .box.closing {
-      animation: none;
+    .box.closing,
+    .x {
+      animation: none !important;
+      transition: none !important;
     }
   }
 </style>
